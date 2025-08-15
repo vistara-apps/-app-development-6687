@@ -1,37 +1,24 @@
 import React from 'react'
-import { clsx } from 'clsx'
 
-export function DataTable({ 
-  columns, 
-  data, 
-  variant = 'default',
-  className 
-}) {
+export default function DataTable({ columns, data, variant = 'default' }) {
   return (
-    <div className={clsx(
-      'bg-surface rounded-lg border border-gray-700 shadow-card',
-      variant === 'scrollable' && 'overflow-x-auto',
-      className
-    )}>
-      <table className="min-w-full divide-y divide-gray-700">
-        <thead className="bg-bg/50">
-          <tr>
+    <div className={`card ${variant === 'scrollable' ? 'overflow-x-auto' : ''}`}>
+      <table className="min-w-full">
+        <thead>
+          <tr className="border-b border-surface">
             {columns.map((column, index) => (
-              <th
-                key={index}
-                className="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider"
-              >
+              <th key={index} className="text-left py-3 px-4 text-text-secondary text-sm font-medium">
                 {column.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-700">
+        <tbody>
           {data.map((row, rowIndex) => (
-            <tr key={rowIndex} className="hover:bg-bg/30 transition-colors">
+            <tr key={rowIndex} className="border-b border-surface/50 hover:bg-surface/30">
               {columns.map((column, colIndex) => (
-                <td key={colIndex} className="px-6 py-4 whitespace-nowrap text-sm text-text-primary">
-                  {column.render ? column.render(row[column.key], row) : row[column.key]}
+                <td key={colIndex} className="py-3 px-4 text-text-primary">
+                  {column.accessor ? row[column.accessor] : column.cell(row)}
                 </td>
               ))}
             </tr>

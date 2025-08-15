@@ -1,121 +1,129 @@
 import React from 'react'
-import { DashboardCard } from '../components/DashboardCard'
-import { LineChart } from '../components/LineChart'
-import { DataTable } from '../components/DataTable'
-import { TrendingUp, TrendingDown, DollarSign, Activity, Bot, AlertTriangle } from 'lucide-react'
+import { TrendingUp, TrendingDown, Activity, Bot, DollarSign, Percent } from 'lucide-react'
+import DashboardCard from '../components/DashboardCard'
+import LineChart from '../components/LineChart'
+import DataTable from '../components/DataTable'
+import AlertNotification from '../components/AlertNotification'
+import { useData } from '../contexts/DataContext'
+import { format } from 'date-fns'
 
-// Mock data
-const performanceData = [
-  { date: '2024-01-01', pnl: 1000 },
-  { date: '2024-01-02', pnl: 1250 },
-  { date: '2024-01-03', pnl: 1100 },
-  { date: '2024-01-04', pnl: 1400 },
-  { date: '2024-01-05', pnl: 1600 },
-  { date: '2024-01-06', pnl: 1450 },
-  { date: '2024-01-07', pnl: 1800 },
-]
+export default function Dashboard() {
+  const { analytics, priceData, recentTrades, bots } = useData()
 
-const recentTrades = [
-  { id: 1, bot: 'BTC Scalper', pair: 'BTC/USDT', type: 'Buy', amount: '0.1 BTC', pnl: '+$125', time: '2 min ago' },
-  { id: 2, bot: 'ETH Grid Bot', pair: 'ETH/USDT', type: 'Sell', amount: '2.5 ETH', pnl: '+$89', time: '5 min ago' },
-  { id: 3, bot: 'DCA Bot', pair: 'ADA/USDT', type: 'Buy', amount: '1000 ADA', pnl: '-$12', time: '12 min ago' },
-]
+  const tradeColumns = [
+    {
+      header: 'Symbol',
+      accessor: 'symbol'
+    },
+    {
+      header: 'Side',
+      cell: (trade) => (
+        <span className={trade.side === 'buy' ? 'text-accent' : 'text-red-400'}>
+          {trade.side.toUpperCase()}
+        </span>
+      )
+    },
+    {
+      header: 'Amount',
+      accessor: 'amount'
+    },
+    {
+      header: 'Price',
+      cell: (trade) => `$${trade.price.toLocaleString()}`
+    },
+    {
+      header: 'Time',
+      cell: (trade) => format(trade.timestamp, 'HH:mm')
+    },
+    {
+      header: 'P&L',
+      cell: (trade) => (
+        <span className={trade.pnl > 0 ? 'text-accent' : 'text-red-400'}>
+          ${trade.pnl.toFixed(2)}
+        </span>
+      )
+    }
+  ]
 
-const columns = [
-  { key: 'bot', header: 'Bot Name' },
-  { key: 'pair', header: 'Pair' },
-  { key: 'type', header: 'Type', render: (value) => (
-    <span className={`px-2 py-1 rounded text-xs font-medium ${
-      value === 'Buy' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-    }`}>
-      {value}
-    </span>
-  )},
-  { key: 'amount', header: 'Amount' },
-  { key: 'pnl', header: 'P&L', render: (value) => (
-    <span className={value.startsWith('+') ? 'text-accent' : 'text-red-400'}>
-      {value}
-    </span>
-  )},
-  { key: 'time', header: 'Time' },
-]
-
-export function Dashboard() {
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-4xl font-bold text-text-primary">Dashboard</h1>
-        <p className="text-text-secondary mt-2">Monitor your trading bot performance in real-time</p>
+    <div className="space-y-6 animate-fade-in">
+      {/* Alerts */}
+      <div className="space-y-3">
+        <AlertNotification
+          variant="info"
+          title="Bot Performance Update"
+          message="Your main trading bot achieved a 5.2% return in the last 24 hours."
+        />
       </div>
 
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <DashboardCard
           title="Total P&L"
-          value="$1,847.50"
-          trend={{ positive: true, value: '+12.3%' }}
+          value={`$${analytics.totalPnl.toFixed(2)}`}
+          change={analytics.todayPnl > 0 ? `+$${analytics.todayPnl.toFixed(2)}` : `-$${Math.abs(analytics.todayPnl).toFixed(2)}`}
           icon={DollarSign}
           variant="highlight"
         />
+        
         <DashboardCard
           title="Win Rate"
-          value="73.5%"
-          trend={{ positive: true, value: '+2.1%' }}
-          icon={TrendingUp}
+          value={`${analytics.winRate.toFixed(1)}%`}
+          change="+2.3%"
+          icon={Percent}
         />
+        
         <DashboardCard
           title="Active Bots"
-          value="5"
-          subtitle="2 paused"
+          value={analytics.activeBots.toString()}
           icon={Bot}
         />
-        <DashboardCard
-          title="Max Drawdown"
-          value="8.2%"
-          trend={{ positive: false, value: '-1.5%' }}
-          icon={TrendingDown}
-        />
-      </div>
-
-      {/* Performance Chart */}
-      <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-        <h2 className="text-2xl font-semibold text-text-primary mb-4">Performance Overview</h2>
-        <LineChart
-          data={performanceData}
-          xKey="date"
-          yKey="pnl"
-          color="hsl(160, 70%, 45%)"
-        />
-      </div>
-
-      {/* Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <h2 className="text-2xl font-semibold text-text-primary mb-4">Recent Trades</h2>
-          <DataTable
-            columns={columns}
-            data={recentTrades}
-            variant="scrollable"
-          />
-        </div>
         
-        <div className="space-y-4">
-          <h2 className="text-2xl font-semibold text-text-primary">Quick Stats</h2>
-          <div className="space-y-4">
-            <DashboardCard
-              title="Today's P&L"
-              value="$247.30"
-              icon={Activity}
-            />
-            <DashboardCard
-              title="Alerts"
-              value="3"
-              subtitle="2 new"
-              icon={AlertTriangle}
-            />
-          </div>
-        </div>
+        <DashboardCard
+          title="Uptime"
+          value={`${analytics.uptime.toFixed(1)}%`}
+          change="+0.1%"
+          icon={Activity}
+        />
       </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <DashboardCard title="Portfolio Performance">
+          <div className="mt-4">
+            <LineChart data={priceData} dataKey="pnl" height={250} />
+          </div>
+        </DashboardCard>
+        
+        <DashboardCard title="Bot Status Overview">
+          <div className="mt-4 space-y-4">
+            {bots.map(bot => (
+              <div key={bot.id} className="flex items-center justify-between p-3 bg-bg rounded-md">
+                <div>
+                  <h4 className="font-medium text-text-primary">{bot.name}</h4>
+                  <p className="text-sm text-text-secondary">{bot.exchange}</p>
+                </div>
+                <div className="text-right">
+                  <p className={`font-medium ${bot.pnl > 0 ? 'text-accent' : 'text-red-400'}`}>
+                    ${bot.pnl.toFixed(2)}
+                  </p>
+                  <div className="flex items-center space-x-2">
+                    <div className={`w-2 h-2 rounded-full ${bot.status === 'active' ? 'bg-accent' : 'bg-red-400'}`} />
+                    <span className="text-xs text-text-secondary">{bot.status}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DashboardCard>
+      </div>
+
+      {/* Recent Trades */}
+      <DashboardCard title="Recent Trades">
+        <div className="mt-4">
+          <DataTable columns={tradeColumns} data={recentTrades} />
+        </div>
+      </DashboardCard>
     </div>
   )
 }

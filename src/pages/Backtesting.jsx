@@ -1,212 +1,229 @@
 import React, { useState } from 'react'
-import { DashboardCard } from '../components/DashboardCard'
-import { LineChart } from '../components/LineChart'
-import { DataTable } from '../components/DataTable'
-import { Play, Download, TrendingUp } from 'lucide-react'
+import { Play, BarChart3, Calendar } from 'lucide-react'
+import DashboardCard from '../components/DashboardCard'
+import LineChart from '../components/LineChart'
+import { useData } from '../contexts/DataContext'
+import { useForm } from 'react-hook-form'
+import { format } from 'date-fns'
 
-// Mock data
-const backtestResults = [
-  { date: '2024-01-01', portfolio: 10000 },
-  { date: '2024-01-02', portfolio: 10250 },
-  { date: '2024-01-03', portfolio: 10100 },
-  { date: '2024-01-04', portfolio: 10400 },
-  { date: '2024-01-05', portfolio: 10600 },
-  { date: '2024-01-06', portfolio: 10450 },
-  { date: '2024-01-07', portfolio: 10800 },
-]
-
-const previousTests = [
-  { 
-    id: 1, 
-    name: 'BTC Scalping Strategy', 
-    period: '2023-01-01 to 2023-12-31',
-    returns: '+18.5%',
-    sharpe: '1.42',
-    maxDrawdown: '12.3%',
-    date: '2024-01-15'
-  },
-  { 
-    id: 2, 
-    name: 'ETH Grid Bot', 
-    period: '2023-06-01 to 2023-12-31',
-    returns: '+24.7%',
-    sharpe: '1.67',
-    maxDrawdown: '8.9%',
-    date: '2024-01-10'
-  },
-]
-
-const testColumns = [
-  { key: 'name', header: 'Strategy Name' },
-  { key: 'period', header: 'Test Period' },
-  { 
-    key: 'returns', 
-    header: 'Returns',
-    render: (value) => (
-      <span className="text-accent">{value}</span>
-    )
-  },
-  { key: 'sharpe', header: 'Sharpe Ratio' },
-  { key: 'maxDrawdown', header: 'Max Drawdown' },
-  { key: 'date', header: 'Run Date' },
-  {
-    key: 'actions',
-    header: 'Actions',
-    render: () => (
-      <button className="p-1 hover:bg-bg rounded transition-colors">
-        <Download className="h-4 w-4 text-text-secondary" />
-      </button>
-    )
-  },
-]
-
-export function Backtesting() {
+export default function Backtesting() {
+  const { bots, backtestResults, runBacktest } = useData()
   const [isRunning, setIsRunning] = useState(false)
-  const [showResults, setShowResults] = useState(false)
+  const { register, handleSubmit, reset } = useForm()
 
-  const runBacktest = () => {
+  const handleRunBacktest = async (formData) => {
     setIsRunning(true)
-    // Simulate backtest running
-    setTimeout(() => {
+    try {
+      await runBacktest(formData)
+      reset()
+    } finally {
       setIsRunning(false)
-      setShowResults(true)
-    }, 3000)
+    }
+  }
+
+  // Generate mock historical data for chart
+  const generateHistoricalData = (result) => {
+    const data = []
+    const days = 30
+    const startValue = 10000
+    const totalReturn = result?.performanceMetrics?.totalReturn || 0
+    
+    for (let i = 0; i < days; i++) {
+      const progress = i / (days - 1)
+      const randomness = (Math.random() - 0.5) * 200
+      const value = startValue + (startValue * totalReturn / 100 * progress) + randomness
+      
+      data.push({
+        time: format(new Date(Date.now() - (days - 1 - i) * 24 * 60 * 60 * 1000), 'MMM dd'),
+        value: value
+      })
+    }
+    return data
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-4xl font-bold text-text-primary">Backtesting</h1>
-        <p className="text-text-secondary mt-2">Test your trading strategies on historical data</p>
+        <h1 className="text-2xl font-semibold text-text-primary">Backtesting</h1>
+        <p className="text-text-secondary">Test your strategies on historical data</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Configuration Panel */}
-        <div className="lg:col-span-1">
-          <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-            <h2 className="text-xl font-semibold text-text-primary mb-4">Backtest Configuration</h2>
-            <div className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Backtest Configuration */}
+        <DashboardCard title="Run New Backtest">
+          <form onSubmit={handleSubmit(handleRunBacktest)} className="mt-4 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-text-primary mb-2">
+                Select Bot
+              </label>
+              <select
+                {...register('botId', { required: true })}
+                className="w-full px-3 py-2 bg-surface border border-surface rounded-md text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="">Choose a bot</option>
+                {bots.map(bot => (
+                  <option key={bot.id} value={bot.id}>{bot.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-text-primary mb-1">
-                  Strategy
-                </label>
-                <select className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
-                  <option>BTC Scalping</option>
-                  <option>ETH Grid Trading</option>
-                  <option>DCA Strategy</option>
-                </select>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-text-primary mb-1">
+                <label className="block text-sm font-medium text-text-primary mb-2">
                   Start Date
                 </label>
                 <input
                   type="date"
-                  className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                  defaultValue="2023-01-01"
+                  {...register('startDate', { required: true })}
+                  className="w-full px-3 py-2 bg-surface border border-surface rounded-md text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
-              
               <div>
-                <label className="block text-sm font-medium text-text-primary mb-1">
+                <label className="block text-sm font-medium text-text-primary mb-2">
                   End Date
                 </label>
                 <input
                   type="date"
-                  className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                  defaultValue="2023-12-31"
+                  {...register('endDate', { required: true })}
+                  className="w-full px-3 py-2 bg-surface border border-surface rounded-md text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-text-primary mb-1">
-                  Initial Capital
-                </label>
-                <input
-                  type="number"
-                  className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                  defaultValue="10000"
-                  placeholder="Enter amount in USD"
-                />
-              </div>
-
-              <button
-                onClick={runBacktest}
-                disabled={isRunning}
-                className="w-full flex items-center justify-center px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Play className="h-4 w-4 mr-2" />
-                {isRunning ? 'Running...' : 'Run Backtest'}
-              </button>
             </div>
+
+            <div>
+              <label className="block text-sm font-medium text-text-primary mb-2">
+                Initial Capital ($)
+              </label>
+              <input
+                type="number"
+                {...register('initialCapital', { required: true })}
+                className="w-full px-3 py-2 bg-surface border border-surface rounded-md text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder="10000"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isRunning}
+              className="btn-primary w-full flex items-center justify-center space-x-2"
+            >
+              <Play className="h-4 w-4" />
+              <span>{isRunning ? 'Running...' : 'Run Backtest'}</span>
+            </button>
+          </form>
+        </DashboardCard>
+
+        {/* Quick Stats */}
+        <DashboardCard title="Backtest Statistics">
+          <div className="mt-4 space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="text-center p-4 bg-bg rounded-md">
+                <div className="text-2xl font-bold text-accent">{backtestResults.length}</div>
+                <div className="text-sm text-text-secondary">Total Tests</div>
+              </div>
+              <div className="text-center p-4 bg-bg rounded-md">
+                <div className="text-2xl font-bold text-primary">
+                  {backtestResults.length > 0 
+                    ? `${(backtestResults.reduce((sum, r) => sum + r.performanceMetrics.totalReturn, 0) / backtestResults.length).toFixed(1)}%`
+                    : '0%'
+                  }
+                </div>
+                <div className="text-sm text-text-secondary">Avg Return</div>
+              </div>
+            </div>
+            
+            {backtestResults.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="font-medium text-text-primary">Best Performing Test</h4>
+                {(() => {
+                  const best = backtestResults.reduce((best, current) => 
+                    current.performanceMetrics.totalReturn > best.performanceMetrics.totalReturn ? current : best
+                  )
+                  return (
+                    <div className="p-3 bg-bg rounded-md">
+                      <div className="flex justify-between">
+                        <span className="text-text-secondary">Return</span>
+                        <span className="text-accent font-medium">{best.performanceMetrics.totalReturn.toFixed(2)}%</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-text-secondary">Sharpe Ratio</span>
+                        <span className="text-text-primary">{best.performanceMetrics.sharpeRatio.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  )
+                })()}
+              </div>
+            )}
           </div>
-        </div>
-
-        {/* Results Panel */}
-        <div className="lg:col-span-2">
-          {isRunning && (
-            <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700 text-center">
-              <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary mx-auto mb-4"></div>
-              <h3 className="text-lg font-semibold text-text-primary">Running Backtest...</h3>
-              <p className="text-text-secondary">This may take a few moments</p>
-            </div>
-          )}
-
-          {showResults && !isRunning && (
-            <div className="space-y-6">
-              {/* Results Summary */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <DashboardCard
-                  title="Total Return"
-                  value="+18.5%"
-                  icon={TrendingUp}
-                  variant="highlight"
-                />
-                <DashboardCard
-                  title="Sharpe Ratio"
-                  value="1.42"
-                />
-                <DashboardCard
-                  title="Max Drawdown"
-                  value="12.3%"
-                />
-              </div>
-
-              {/* Performance Chart */}
-              <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-                <h3 className="text-lg font-semibold text-text-primary mb-4">Portfolio Value Over Time</h3>
-                <LineChart
-                  data={backtestResults}
-                  xKey="date"
-                  yKey="portfolio"
-                  color="hsl(160, 70%, 45%)"
-                />
-              </div>
-            </div>
-          )}
-
-          {!showResults && !isRunning && (
-            <div className="bg-surface rounded-lg p-8 shadow-card border border-gray-700 text-center">
-              <div className="mb-4">
-                <Play className="h-16 w-16 text-text-secondary mx-auto" />
-              </div>
-              <h3 className="text-lg font-semibold text-text-primary mb-2">Ready to Start</h3>
-              <p className="text-text-secondary">Configure your backtest parameters and click "Run Backtest" to begin</p>
-            </div>
-          )}
-        </div>
+        </DashboardCard>
       </div>
 
-      {/* Previous Tests */}
-      <div>
-        <h2 className="text-2xl font-semibold text-text-primary mb-4">Previous Backtests</h2>
-        <DataTable
-          columns={testColumns}
-          data={previousTests}
-          variant="scrollable"
-        />
-      </div>
+      {/* Results */}
+      {backtestResults.length > 0 && (
+        <div className="space-y-6">
+          <h2 className="text-xl font-semibold text-text-primary">Recent Results</h2>
+          
+          {backtestResults.slice(0, 3).map(result => (
+            <DashboardCard key={result.id} title={`Backtest - ${format(result.createdAt, 'MMM dd, HH:mm')}`}>
+              <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-text-secondary text-sm">Total Return</span>
+                      <div className={`text-lg font-semibold ${result.performanceMetrics.totalReturn > 0 ? 'text-accent' : 'text-red-400'}`}>
+                        {result.performanceMetrics.totalReturn.toFixed(2)}%
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-text-secondary text-sm">Sharpe Ratio</span>
+                      <div className="text-lg font-semibold text-text-primary">
+                        {result.performanceMetrics.sharpeRatio.toFixed(2)}
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-text-secondary text-sm">Max Drawdown</span>
+                      <div className="text-lg font-semibold text-red-400">
+                        -{result.performanceMetrics.maxDrawdown.toFixed(2)}%
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-text-secondary text-sm">Win Rate</span>
+                      <div className="text-lg font-semibold text-text-primary">
+                        {result.performanceMetrics.winRate.toFixed(1)}%
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-text-secondary text-sm">Total Trades</span>
+                    <div className="text-lg font-semibold text-text-primary">
+                      {result.performanceMetrics.totalTrades}
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-text-primary mb-2">Performance Chart</h4>
+                  <LineChart 
+                    data={generateHistoricalData(result)} 
+                    height={200}
+                  />
+                </div>
+              </div>
+            </DashboardCard>
+          ))}
+        </div>
+      )}
+
+      {backtestResults.length === 0 && (
+        <DashboardCard>
+          <div className="text-center py-12">
+            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <BarChart3 className="h-8 w-8 text-primary" />
+            </div>
+            <h3 className="text-lg font-medium text-text-primary mb-2">No backtests yet</h3>
+            <p className="text-text-secondary">Run your first backtest to validate your trading strategy</p>
+          </div>
+        </DashboardCard>
+      )}
     </div>
   )
 }

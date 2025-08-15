@@ -1,341 +1,148 @@
-import React, { useState } from 'react'
-import { DashboardCard } from '../components/DashboardCard'
-import { AlertNotification } from '../components/AlertNotification'
-import { User, Shield, CreditCard, Bell, Key } from 'lucide-react'
+import React from 'react'
+import { Crown, Shield, Bell, Key } from 'lucide-react'
+import DashboardCard from '../components/DashboardCard'
+import AlertNotification from '../components/AlertNotification'
+import { useAuth } from '../contexts/AuthContext'
 
-export function Settings() {
-  const [activeTab, setActiveTab] = useState('profile')
-  const [notifications, setNotifications] = useState({
-    email: true,
-    push: false,
-    performance: true,
-    security: true,
-  })
+export default function Settings() {
+  const { user, upgradeSubscription } = useAuth()
 
-  const tabs = [
-    { id: 'profile', name: 'Profile', icon: User },
-    { id: 'security', name: 'Security', icon: Shield },
-    { id: 'billing', name: 'Billing', icon: CreditCard },
-    { id: 'notifications', name: 'Notifications', icon: Bell },
-    { id: 'api', name: 'API Keys', icon: Key },
-  ]
+  const handleUpgrade = (tier) => {
+    // In a real app, this would integrate with Stripe
+    upgradeSubscription(tier)
+  }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-4xl font-bold text-text-primary">Settings</h1>
-        <p className="text-text-secondary mt-2">Manage your account and preferences</p>
+        <h1 className="text-2xl font-semibold text-text-primary">Settings</h1>
+        <p className="text-text-secondary">Manage your account and subscription</p>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* Sidebar */}
-        <div className="lg:w-64">
-          <nav className="space-y-1">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-primary text-white'
-                    : 'text-text-secondary hover:bg-surface hover:text-text-primary'
-                }`}
-              >
-                <tab.icon className="h-4 w-4 mr-3" />
-                {tab.name}
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1">
-          {activeTab === 'profile' && (
-            <div className="space-y-6">
-              <h2 className="text-2xl font-semibold text-text-primary">Profile Settings</h2>
-              <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-text-primary mb-1">
-                        First Name
-                      </label>
-                      <input
-                        type="text"
-                        className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                        defaultValue="John"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-text-primary mb-1">
-                        Last Name
-                      </label>
-                      <input
-                        type="text"
-                        className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                        defaultValue="Doe"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-text-primary mb-1">
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                      defaultValue="john@example.com"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-text-primary mb-1">
-                      Timezone
-                    </label>
-                    <select className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
-                      <option>UTC-5 (Eastern Time)</option>
-                      <option>UTC-8 (Pacific Time)</option>
-                      <option>UTC+0 (Greenwich Mean Time)</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="mt-6">
-                  <button className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">
-                    Save Changes
-                  </button>
-                </div>
-              </div>
+      {/* Subscription Status */}
+      <DashboardCard title="Subscription Plan">
+        <div className="mt-4">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="font-medium text-text-primary capitalize">{user.subscriptionTier} Plan</h3>
+              <p className="text-text-secondary text-sm">
+                {user.subscriptionTier === 'free' && 'Limited to 1 bot and basic analytics'}
+                {user.subscriptionTier === 'pro' && 'Unlimited bots with advanced analytics'}
+                {user.subscriptionTier === 'premium' && 'All features with priority support'}
+              </p>
             </div>
-          )}
+            <Crown className={`h-6 w-6 ${user.subscriptionTier === 'free' ? 'text-text-secondary' : 'text-accent'}`} />
+          </div>
 
-          {activeTab === 'security' && (
-            <div className="space-y-6">
-              <h2 className="text-2xl font-semibold text-text-primary">Security Settings</h2>
-              <div className="space-y-4">
-                <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-                  <h3 className="text-lg font-medium text-text-primary mb-4">Change Password</h3>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-text-primary mb-1">
-                        Current Password
-                      </label>
-                      <input
-                        type="password"
-                        className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-text-primary mb-1">
-                        New Password
-                      </label>
-                      <input
-                        type="password"
-                        className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-text-primary mb-1">
-                        Confirm New Password
-                      </label>
-                      <input
-                        type="password"
-                        className="w-full px-3 py-2 border border-gray-600 rounded-md bg-bg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                      />
-                    </div>
-                  </div>
-                  <div className="mt-4">
-                    <button className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">
-                      Update Password
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-                  <h3 className="text-lg font-medium text-text-primary mb-4">Two-Factor Authentication</h3>
-                  <p className="text-text-secondary mb-4">Add an extra layer of security to your account</p>
-                  <button className="px-4 py-2 border border-primary text-primary rounded-lg hover:bg-primary hover:text-white transition-colors">
-                    Enable 2FA
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'billing' && (
-            <div className="space-y-6">
-              <h2 className="text-2xl font-semibold text-text-primary">Billing & Subscription</h2>
-              
-              {/* Current Plan */}
-              <DashboardCard
-                title="Current Plan"
-                value="Free Tier"
-                subtitle="1 bot, basic analytics"
-                variant="highlight"
+          {user.subscriptionTier === 'free' && (
+            <div className="space-y-3">
+              <AlertNotification
+                variant="info"
+                title="Upgrade to unlock more features"
+                message="Get unlimited bots, advanced analytics, and backtesting capabilities."
               />
-
-              {/* Available Plans */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-                  <h3 className="text-lg font-semibold text-text-primary mb-2">Free</h3>
-                  <p className="text-3xl font-bold text-text-primary mb-4">$0<span className="text-base font-normal text-text-secondary">/month</span></p>
-                  <ul className="space-y-2 text-sm text-text-secondary mb-6">
-                    <li>• 1 trading bot</li>
-                    <li>• Basic analytics</li>
-                    <li>• Email support</li>
-                  </ul>
-                  <button className="w-full px-4 py-2 border border-gray-600 text-text-secondary rounded-lg cursor-not-allowed">
-                    Current Plan
-                  </button>
-                </div>
-
-                <div className="bg-surface rounded-lg p-6 shadow-card border border-primary">
-                  <h3 className="text-lg font-semibold text-text-primary mb-2">Pro</h3>
-                  <p className="text-3xl font-bold text-text-primary mb-4">$29<span className="text-base font-normal text-text-secondary">/month</span></p>
-                  <ul className="space-y-2 text-sm text-text-secondary mb-6">
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 border border-primary/20 rounded-md">
+                  <h4 className="font-medium text-text-primary">Pro Plan</h4>
+                  <p className="text-2xl font-bold text-primary">$29<span className="text-sm">/month</span></p>
+                  <ul className="text-sm text-text-secondary mt-2 space-y-1">
                     <li>• Unlimited bots</li>
                     <li>• Advanced analytics</li>
                     <li>• Backtesting</li>
+                    <li>• Email support</li>
+                  </ul>
+                  <button 
+                    onClick={() => handleUpgrade('pro')}
+                    className="btn-primary w-full mt-3"
+                  >
+                    Upgrade to Pro
+                  </button>
+                </div>
+
+                <div className="p-4 border border-accent/20 rounded-md">
+                  <h4 className="font-medium text-text-primary">Premium Plan</h4>
+                  <p className="text-2xl font-bold text-accent">$99<span className="text-sm">/month</span></p>
+                  <ul className="text-sm text-text-secondary mt-2 space-y-1">
+                    <li>• Everything in Pro</li>
+                    <li>• AI-powered insights</li>
                     <li>• Priority support</li>
+                    <li>• Custom indicators</li>
                   </ul>
-                  <button className="w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">
-                    Upgrade
-                  </button>
-                </div>
-
-                <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-                  <h3 className="text-lg font-semibold text-text-primary mb-2">Premium</h3>
-                  <p className="text-3xl font-bold text-text-primary mb-4">$99<span className="text-base font-normal text-text-secondary">/month</span></p>
-                  <ul className="space-y-2 text-sm text-text-secondary mb-6">
-                    <li>• All Pro features</li>
-                    <li>• AI insights</li>
-                    <li>• Custom strategies</li>
-                    <li>• Dedicated support</li>
-                  </ul>
-                  <button className="w-full px-4 py-2 bg-accent text-white rounded-lg hover:bg-accent/90 transition-colors">
-                    Upgrade
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'notifications' && (
-            <div className="space-y-6">
-              <h2 className="text-2xl font-semibold text-text-primary">Notification Preferences</h2>
-              <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-lg font-medium text-text-primary">Email Notifications</h3>
-                      <p className="text-sm text-text-secondary">Receive alerts via email</p>
-                    </div>
-                    <button
-                      onClick={() => setNotifications(prev => ({ ...prev, email: !prev.email }))}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        notifications.email ? 'bg-primary' : 'bg-gray-600'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          notifications.email ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-lg font-medium text-text-primary">Push Notifications</h3>
-                      <p className="text-sm text-text-secondary">Receive alerts in your browser</p>
-                    </div>
-                    <button
-                      onClick={() => setNotifications(prev => ({ ...prev, push: !prev.push }))}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        notifications.push ? 'bg-primary' : 'bg-gray-600'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          notifications.push ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-lg font-medium text-text-primary">Performance Alerts</h3>
-                      <p className="text-sm text-text-secondary">Alerts for P&L changes and milestones</p>
-                    </div>
-                    <button
-                      onClick={() => setNotifications(prev => ({ ...prev, performance: !prev.performance }))}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        notifications.performance ? 'bg-primary' : 'bg-gray-600'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          notifications.performance ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-lg font-medium text-text-primary">Security Alerts</h3>
-                      <p className="text-sm text-text-secondary">Important security notifications</p>
-                    </div>
-                    <button
-                      onClick={() => setNotifications(prev => ({ ...prev, security: !prev.security }))}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        notifications.security ? 'bg-primary' : 'bg-gray-600'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          notifications.security ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-6">
-                  <button className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">
-                    Save Preferences
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'api' && (
-            <div className="space-y-6">
-              <h2 className="text-2xl font-semibold text-text-primary">API Keys</h2>
-              <AlertNotification
-                variant="info"
-                message="API keys are encrypted and stored securely. Never share your API keys with anyone."
-              />
-              <div className="bg-surface rounded-lg p-6 shadow-card border border-gray-700">
-                <h3 className="text-lg font-medium text-text-primary mb-4">Exchange API Keys</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 border border-gray-600 rounded-lg">
-                    <div>
-                      <h4 className="font-medium text-text-primary">Binance API</h4>
-                      <p className="text-sm text-text-secondary">Connected • Read-only permissions</p>
-                    </div>
-                    <button className="px-3 py-1 text-sm text-red-400 hover:bg-red-500/10 rounded transition-colors">
-                      Revoke
-                    </button>
-                  </div>
-                  <button className="w-full p-4 border-2 border-dashed border-gray-600 rounded-lg text-text-secondary hover:border-primary hover:text-primary transition-colors">
-                    + Add Exchange API Key
+                  <button 
+                    onClick={() => handleUpgrade('premium')}
+                    className="btn-accent w-full mt-3"
+                  >
+                    Upgrade to Premium
                   </button>
                 </div>
               </div>
             </div>
           )}
         </div>
-      </div>
+      </DashboardCard>
+
+      {/* Account Settings */}
+      <DashboardCard title="Account Settings">
+        <div className="mt-4 space-y-4">
+          <div className="flex items-center justify-between py-3 border-b border-surface">
+            <div className="flex items-center space-x-3">
+              <Key className="h-5 w-5 text-text-secondary" />
+              <div>
+                <h4 className="font-medium text-text-primary">API Keys</h4>
+                <p className="text-sm text-text-secondary">Manage exchange API keys</p>
+              </div>
+            </div>
+            <button className="btn-primary">Manage</button>
+          </div>
+
+          <div className="flex items-center justify-between py-3 border-b border-surface">
+            <div className="flex items-center space-x-3">
+              <Bell className="h-5 w-5 text-text-secondary" />
+              <div>
+                <h4 className="font-medium text-text-primary">Notifications</h4>
+                <p className="text-sm text-text-secondary">Configure alert preferences</p>
+              </div>
+            </div>
+            <button className="btn-primary">Configure</button>
+          </div>
+
+          <div className="flex items-center justify-between py-3">
+            <div className="flex items-center space-x-3">
+              <Shield className="h-5 w-5 text-text-secondary" />
+              <div>
+                <h4 className="font-medium text-text-primary">Security</h4>
+                <p className="text-sm text-text-secondary">Two-factor authentication</p>
+              </div>
+            </div>
+            <button className="btn-primary">Enable 2FA</button>
+          </div>
+        </div>
+      </DashboardCard>
+
+      {/* Usage Statistics */}
+      <DashboardCard title="Usage Statistics">
+        <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="text-center p-4 bg-bg rounded-md">
+            <div className="text-2xl font-bold text-primary">1</div>
+            <div className="text-sm text-text-secondary">Active Bots</div>
+          </div>
+          <div className="text-center p-4 bg-bg rounded-md">
+            <div className="text-2xl font-bold text-accent">147</div>
+            <div className="text-sm text-text-secondary">Total Trades</div>
+          </div>
+          <div className="text-center p-4 bg-bg rounded-md">
+            <div className="text-2xl font-bold text-text-primary">30</div>
+            <div className="text-sm text-text-secondary">Days Active</div>
+          </div>
+          <div className="text-center p-4 bg-bg rounded-md">
+            <div className="text-2xl font-bold text-text-primary">
+              {user.subscriptionTier === 'free' ? '1/1' : '∞'}
+            </div>
+            <div className="text-sm text-text-secondary">Bot Limit</div>
+          </div>
+        </div>
+      </DashboardCard>
     </div>
   )
 }

@@ -1,9 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
-import { supabase } from '../lib/supabase'
+import React, { createContext, useContext, useState } from 'react'
 
-const AuthContext = createContext({})
+const AuthContext = createContext()
 
-export const useAuth = () => {
+export function useAuth() {
   const context = useContext(AuthContext)
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider')
@@ -11,53 +10,42 @@ export const useAuth = () => {
   return context
 }
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState({
+    id: '1',
+    email: 'trader@example.com',
+    subscriptionTier: 'free',
+    createdAt: new Date('2024-01-01')
+  })
 
-  useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-    })
+  const [isAuthenticated, setIsAuthenticated] = useState(true)
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-    })
-
-    return () => subscription.unsubscribe()
-  }, [])
-
-  const signUp = async (email, password) => {
-    const { data, error } = await supabase.auth.signUp({
+  const login = async (email, password) => {
+    // Simulate API call
+    setIsAuthenticated(true)
+    setUser({
+      id: '1',
       email,
-      password,
+      subscriptionTier: 'free',
+      createdAt: new Date()
     })
-    return { data, error }
   }
 
-  const signIn = async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
-    return { data, error }
+  const logout = () => {
+    setIsAuthenticated(false)
+    setUser(null)
   }
 
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut()
-    return { error }
+  const upgradeSubscription = (tier) => {
+    setUser(prev => ({ ...prev, subscriptionTier: tier }))
   }
 
   const value = {
     user,
-    loading,
-    signUp,
-    signIn,
-    signOut,
+    isAuthenticated,
+    login,
+    logout,
+    upgradeSubscription
   }
 
   return (
